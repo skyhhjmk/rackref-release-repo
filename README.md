@@ -40,7 +40,7 @@ curl -fsSL https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/
   --backend https://<你的面板地址> \
   --token rkr_xxxxxxxxxxxxxxxx \
   --binary-url https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/runner/rackref-runner-linux-x86_64 \
-  --sha256 35bc660a226ccfca82d915ba3be80a62bf155ae9ceb5f8e9eb94d0afd53988c5
+  --sha256 273e26abe31bc6c75ba1c5fbe619d98a050baabe32422bffa6372af496991d40
 ```
 
 ### 校验静态链接

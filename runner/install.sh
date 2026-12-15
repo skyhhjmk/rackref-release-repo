@@ -6,7 +6,7 @@
 set -euo pipefail
 
 DEFAULT_BINARY_URL="https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/runner/rackref-runner-linux-x86_64"
-DEFAULT_SHA256="35bc660a226ccfca82d915ba3be80a62bf155ae9ceb5f8e9eb94d0afd53988c5"
+DEFAULT_SHA256="273e26abe31bc6c75ba1c5fbe619d98a050baabe32422bffa6372af496991d40"
 case "$DEFAULT_BINARY_URL" in
   __DEFAULT_*) DEFAULT_BINARY_URL="https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/runner/rackref-runner-linux-x86_64" ;;
 esac
@@ -28,6 +28,7 @@ CONFIG_DIR="${RACKREF_RUNNER_CONFIG_DIR:-}"
 STATE_DIR="${RACKREF_RUNNER_STATE_DIR:-}"
 SERVICE_NAME=""
 NO_SYSTEMD=0
+PREFER_LOCAL=0
 
 usage() {
   cat <<'EOF'
@@ -44,6 +45,7 @@ Optional:
   --binary-url URL      Runner binary download URL
   --sha256 HEX          Expected SHA-256 checksum for the downloaded binary
   --binary-file PATH    Local static binary fallback (used if download fails)
+  --local-binary        Use --binary-file directly and skip downloading
   --env-file PATH       Existing environment file providing RACKREF_* values
   --install-dir DIR     Binary install directory
   --config-dir DIR      Environment file directory
@@ -72,6 +74,7 @@ while [ "$#" -gt 0 ]; do
     --sha256=*) SHA256="${1#*=}"; shift ;;
     --binary-file) BINARY_FILE="${2:-}"; shift 2 ;;
     --binary-file=*) BINARY_FILE="${1#*=}"; shift ;;
+    --local-binary) PREFER_LOCAL=1; shift ;;
     --env-file) ENV_FILE="${2:-}"; shift 2 ;;
     --env-file=*) ENV_FILE="${1#*=}"; shift ;;
     --install-dir) INSTALL_DIR="${2:-}"; shift 2 ;;
@@ -188,7 +191,9 @@ sha256_of() {
 DOWNLOADED="$TMP_DIR/rackref-runner.download"
 BIN_SRC=""
 
-if [ -n "$BINARY_URL" ]; then
+if [ "$PREFER_LOCAL" = "1" ]; then
+  log "using locally supplied runner binary"
+elif [ -n "$BINARY_URL" ]; then
   log "downloading runner binary from release source..."
   if command -v curl >/dev/null 2>&1; then
     curl -fsSL --connect-timeout 10 --max-time 180 "$BINARY_URL" -o "$DOWNLOADED" 2>/dev/null || true
