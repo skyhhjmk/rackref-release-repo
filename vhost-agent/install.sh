@@ -26,6 +26,8 @@ PREFER_LOCAL=0
 SERVICE_NAME="rackref-vhost-agent"
 DRY_RUN="false"
 NO_SYSTEMD=0
+SKIP_PODMAN_INSTALL=0
+NO_AUTO_INIT=0
 
 usage() {
   cat <<'EOF'
@@ -50,6 +52,8 @@ Optional:
   --local-binary         Use --binary-file directly and skip downloading
   --dry-run              Run agent in sandbox dry-run mode
   --no-systemd           Start with nohup instead of systemd
+  --skip-podman-install  Skip auto-installing Podman when no container runtime is found
+  --no-auto-init         Disable automatic node initialization on startup
   -h, --help             Show this help
 EOF
 }
@@ -85,6 +89,8 @@ while [ "$#" -gt 0 ]; do
     --local-binary) PREFER_LOCAL=1; shift ;;
     --dry-run) DRY_RUN="true"; shift ;;
     --no-systemd) NO_SYSTEMD=1; shift ;;
+    --skip-podman-install) SKIP_PODMAN_INSTALL=1; shift ;;
+    --no-auto-init) NO_AUTO_INIT=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -280,6 +286,40 @@ if [ -z "$GRPC_BIND_ADDR" ]; then
   fi
 fi
 
+AUTO_INIT_ENV="true"
+AUTO_INSTALL_PODMAN_ENV="true"
+if [ "$NO_AUTO_INIT" -eq 1 ]; then
+  AUTO_INIT_ENV="false"
+fi
+if [ "$SKIP_PODMAN_INSTALL" -eq 1 ] || [ "$DRY_RUN" = "true" ]; then
+  AUTO_INSTALL_PODMAN_ENV="false"
+fi
+
+if [ "$DRY_RUN" != "true" ]; then
+  if command -v podman >/dev/null 2>&1; then
+    echo "Detected existing Podman ($(podman --version 2>/dev/null || echo ok)) — reusing container environment."
+  elif command -v docker >/dev/null 2>&1; then
+    echo "Detected existing Docker ($(docker --version 2>/dev/null || echo ok)) — reusing container environment."
+  elif [ "$SKIP_PODMAN_INSTALL" -eq 0 ] && [ "$IS_ROOT" = "1" ]; then
+    echo "No container runtime found; attempting to auto-install Podman ..."
+    if command -v apt-get >/dev/null 2>&1; then
+      apt-get update -y && apt-get install -y podman || echo "Warning: Podman auto-install via apt-get failed." >&2
+    elif command -v dnf >/dev/null 2>&1; then
+      dnf install -y podman || echo "Warning: Podman auto-install via dnf failed." >&2
+    elif command -v yum >/dev/null 2>&1; then
+      yum install -y podman || echo "Warning: Podman auto-install via yum failed." >&2
+    elif command -v zypper >/dev/null 2>&1; then
+      zypper --non-interactive install podman || echo "Warning: Podman auto-install via zypper failed." >&2
+    elif command -v apk >/dev/null 2>&1; then
+      apk add podman || echo "Warning: Podman auto-install via apk failed." >&2
+    else
+      echo "Warning: unsupported package manager; please install Podman manually." >&2
+    fi
+  else
+    echo "Info: no container runtime detected; skipping Podman auto-install."
+  fi
+fi
+
 umask 077
 {
   printf 'RACKREF_AGENT_BIND=%s\n' "$(env_quote "$BIND_ADDR")"
@@ -290,6 +330,8 @@ umask 077
   printf 'RACKREF_AGENT_STATE_FILE=%s\n' "$(env_quote "$STATE_FILE")"
   printf 'RACKREF_AGENT_SITES_PER_CELL=%s\n' "$SITES_PER_CELL"
   printf 'RACKREF_AGENT_DRY_RUN=%s\n' "$DRY_RUN"
+  printf 'RACKREF_AGENT_AUTO_INIT=%s\n' "$AUTO_INIT_ENV"
+  printf 'RACKREF_AGENT_AUTO_INSTALL_PODMAN=%s\n' "$AUTO_INSTALL_PODMAN_ENV"
   if [ -n "$PODMAN_IMAGE" ]; then
     printf 'RACKREF_AGENT_PODMAN_IMAGE=%s\n' "$(env_quote "$PODMAN_IMAGE")"
   fi
