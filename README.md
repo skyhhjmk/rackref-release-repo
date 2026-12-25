@@ -33,7 +33,7 @@ curl -fsSL https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/
   --backend https://<你的面板地址> \
   --token rkr_xxxxxxxxxxxxxxxx \
   --binary-url https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/runner/rackref-runner-linux-x86_64 \
-  --sha256 a14ed55b0fea004127d91ce6087a8b46784ecf5b37d0252f514719a68a1118c2
+  --sha256 82d498feb714fa6decad6aa02a4d1cc1d1f4474c65ab085642c2d0a10ad9eef0
 ```
 
 ## Vhost Agent（虚拟主机管理代理）
@@ -84,7 +84,7 @@ curl -fsSL https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/
   --token rka_xxxxxxxxxxxxxxxx \
   --host-id 1 \
   --binary-url https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/assistant/rackref-assistant-linux-x86_64 \
-  --sha256 59cfb021fcd14947fca3fcdb3eb6e8fe6e935b92b39a85d4460f73e38ee8b11b
+  --sha256 7eecd8c3e0fe1f9c0fa8a3c5063565c06b6a758ab4ad5f02dc010e57a7fa3dd5
 ```
 
 ## 校验静态链接与完整性

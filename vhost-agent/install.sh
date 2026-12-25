@@ -2,7 +2,7 @@
 # RackRef Vhost Agent one-click installer.
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/vhost-agent/install.sh | sudo bash -s -- \
-#     --token <agent-token> [--bind 0.0.0.0:18443] [--sites-per-cell 10]
+#     --token <agent-token> [--bind 0.0.0.0:18443] [--grpc-bind 0.0.0.0:18444] [--sites-per-cell 10]
 set -euo pipefail
 
 DEFAULT_REPO_BASE="https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/vhost-agent"
@@ -11,6 +11,7 @@ DEFAULT_SHA256_URL="${DEFAULT_REPO_BASE}/rackref-vhost-agent-linux-x86_64.sha256
 
 TOKEN="${RACKREF_AGENT_TOKEN:-}"
 BIND_ADDR="${RACKREF_AGENT_BIND:-0.0.0.0:18443}"
+GRPC_BIND_ADDR="${RACKREF_AGENT_GRPC_BIND:-}"
 ROOT_DIR="${RACKREF_AGENT_ROOT:-}"
 ETC_DIR="${RACKREF_AGENT_ETC_ROOT:-}"
 STATE_FILE="${RACKREF_AGENT_STATE_FILE:-}"
@@ -34,7 +35,8 @@ Required:
   --token TOKEN          Shared secret for RackRef Core <-> Agent auth
 
 Optional:
-  --bind ADDR            Listen address (default: 0.0.0.0:18443)
+  --bind ADDR            HTTP listen address (default: 0.0.0.0:18443)
+  --grpc-bind ADDR       gRPC listen address (default: HTTP port + 1, e.g. 0.0.0.0:18444)
   --root DIR             ISPConfig-style sites root (default: /var/www as root)
   --etc-dir DIR          Config root directory (default: /etc/rackref-vhost as root)
   --state-file PATH      Agent state JSON path (default: /var/lib/rackref-vhost/state.json as root)
@@ -58,6 +60,8 @@ while [ "$#" -gt 0 ]; do
     --token=*) TOKEN="${1#*=}"; shift ;;
     --bind) BIND_ADDR="${2:-}"; shift 2 ;;
     --bind=*) BIND_ADDR="${1#*=}"; shift ;;
+    --grpc-bind) GRPC_BIND_ADDR="${2:-}"; shift 2 ;;
+    --grpc-bind=*) GRPC_BIND_ADDR="${1#*=}"; shift ;;
     --root) ROOT_DIR="${2:-}"; shift 2 ;;
     --root=*) ROOT_DIR="${1#*=}"; shift ;;
     --etc-dir) ETC_DIR="${2:-}"; shift 2 ;;
@@ -254,9 +258,32 @@ install -d -m 0755 "$INSTALL_DIR" "$ETC_DIR" "$(dirname "$STATE_FILE")" "${ROOT_
 install -m 0755 "$BIN_SRC" "${BINARY_PATH}.new"
 mv -f "${BINARY_PATH}.new" "$BINARY_PATH"
 
+if [ -z "$GRPC_BIND_ADDR" ]; then
+  if [[ "$BIND_ADDR" == \[*\]:* ]]; then
+    _p="${BIND_ADDR##*:}"
+    _h="${BIND_ADDR%]:*}]"
+    if [[ "$_p" =~ ^[0-9]+$ ]] && [ "$_p" -lt 65535 ]; then
+      GRPC_BIND_ADDR="${_h}:$((_p + 1))"
+    else
+      GRPC_BIND_ADDR="0.0.0.0:18444"
+    fi
+  elif [[ "$BIND_ADDR" == *:* ]]; then
+    _p="${BIND_ADDR##*:}"
+    _h="${BIND_ADDR%:*}"
+    if [[ "$_p" =~ ^[0-9]+$ ]] && [ "$_p" -lt 65535 ]; then
+      GRPC_BIND_ADDR="${_h}:$((_p + 1))"
+    else
+      GRPC_BIND_ADDR="0.0.0.0:18444"
+    fi
+  else
+    GRPC_BIND_ADDR="0.0.0.0:18444"
+  fi
+fi
+
 umask 077
 {
   printf 'RACKREF_AGENT_BIND=%s\n' "$(env_quote "$BIND_ADDR")"
+  printf 'RACKREF_AGENT_GRPC_BIND=%s\n' "$(env_quote "$GRPC_BIND_ADDR")"
   printf 'RACKREF_AGENT_TOKEN=%s\n' "$(env_quote "$TOKEN")"
   printf 'RACKREF_AGENT_ROOT=%s\n' "$(env_quote "$ROOT_DIR")"
   printf 'RACKREF_AGENT_ETC_ROOT=%s\n' "$(env_quote "$ETC_DIR")"
@@ -429,7 +456,7 @@ echo "[5/5] Checking health at ${HEALTH_URL} ..."
 if command -v curl >/dev/null 2>&1; then
   for _ in $(seq 1 10); do
     if curl -fsS --noproxy '*' -g -m 2 "$HEALTH_URL" >/dev/null 2>&1; then
-      echo "OK: rackref-vhost-agent is running on ${BIND_ADDR}"
+      echo "OK: rackref-vhost-agent is running (http=${BIND_ADDR}, grpc=${GRPC_BIND_ADDR}, e2ee=v1)"
       exit 0
     fi
     sleep 0.5

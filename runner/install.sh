@@ -6,7 +6,7 @@
 set -euo pipefail
 
 DEFAULT_BINARY_URL="https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/runner/rackref-runner-linux-x86_64"
-DEFAULT_SHA256="a14ed55b0fea004127d91ce6087a8b46784ecf5b37d0252f514719a68a1118c2"
+DEFAULT_SHA256="82d498feb714fa6decad6aa02a4d1cc1d1f4474c65ab085642c2d0a10ad9eef0"
 case "$DEFAULT_BINARY_URL" in
   __DEFAULT_*) DEFAULT_BINARY_URL="https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/runner/rackref-runner-linux-x86_64" ;;
 esac
