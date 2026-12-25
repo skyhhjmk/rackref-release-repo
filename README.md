@@ -26,14 +26,7 @@ curl -fsSL https://<你的面板地址>/install/runner.sh | sudo bash -s -- \
   --max-sessions 20
 ```
 
-安装脚本会：
-
-1. 下载静态二进制并校验 SHA-256（校验失败会拒绝使用下载文件并回退到调用方提供的二进制文件）。
-2. 安装至 `/usr/local/bin/rackref-runner`（非 root 用户安装到 `~/.local/bin`）。
-3. 写入权限为 `600` 的环境配置（`/etc/rackref-runner/rackref-runner-<id>.env`）。
-4. 通过 systemd 注册并启动 `rackref-runner-<id>.service`；没有 systemd 时自动回退为后台进程。
-
-也可以直接使用本仓库中的脚本，显式指定二进制地址：
+也可以直接使用本仓库中的脚本：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/runner/install.sh | sudo bash -s -- \
@@ -43,12 +36,64 @@ curl -fsSL https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/
   --sha256 819bf208855055cbd30f1a2e0ccff51a2b227eb0acd79cfd0bb78b34416afc84
 ```
 
-### 校验静态链接
+## Vhost Agent（虚拟主机管理代理）
+
+当前版本：`0.1.0`（Linux x86_64，静态链接，musl static-pie，无动态库依赖）
+
+| 文件 | 说明 |
+| --- | --- |
+| `vhost-agent/rackref-vhost-agent-linux-x86_64` | Vhost Agent 静态可执行文件 |
+| `vhost-agent/rackref-vhost-agent-linux-x86_64.sha256` | SHA-256 校验值 |
+| `vhost-agent/install.sh` | 一键安装脚本（下载二进制、校验、写入配置并注册为系统服务） |
+| `vhost-agent/VERSION` | 当前发布版本 |
+
+### 一键安装
 
 ```bash
-file runner/rackref-runner-linux-x86_64
-# ELF 64-bit LSB pie executable, x86-64, ... static-pie linked, stripped
-ldd runner/rackref-runner-linux-x86_64
-# statically linked
+curl -fsSL https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/vhost-agent/install.sh | sudo bash -s -- \
+  --token <agent-token> \
+  --bind 0.0.0.0:18443 \
+  --sites-per-cell 10
+```
+
+## Guest Assistant（Linux 客户机助手）
+
+当前版本：`0.1.0`（Linux x86_64，静态链接，musl static-pie，无动态库依赖）
+
+| 文件 | 说明 |
+| --- | --- |
+| `assistant/rackref-assistant-linux-x86_64` | 客户机助手静态可执行文件 |
+| `assistant/rackref-assistant-linux-x86_64.sha256` | SHA-256 校验值 |
+| `assistant/install.sh` | 一键安装脚本（下载二进制、校验、写入配置并注册为系统服务） |
+| `assistant/VERSION` | 当前发布版本 |
+
+### 一键安装
+
+```bash
+curl -fsSL https://<你的面板地址>/install/assistant.sh | sudo bash -s -- \
+  --backend https://<你的面板地址> \
+  --token rka_xxxxxxxxxxxxxxxx \
+  --host-id 1
+```
+
+也可以直接使用本仓库中的脚本：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/assistant/install.sh | sudo bash -s -- \
+  --backend https://<你的面板地址> \
+  --token rka_xxxxxxxxxxxxxxxx \
+  --host-id 1 \
+  --binary-url https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/assistant/rackref-assistant-linux-x86_64 \
+  --sha256 59cfb021fcd14947fca3fcdb3eb6e8fe6e935b92b39a85d4460f73e38ee8b11b
+```
+
+## 校验静态链接与完整性
+
+```bash
 sha256sum -c runner/rackref-runner-linux-x86_64.sha256
+sha256sum -c vhost-agent/rackref-vhost-agent-linux-x86_64.sha256
+sha256sum -c assistant/rackref-assistant-linux-x86_64.sha256
+ldd runner/rackref-runner-linux-x86_64
+ldd vhost-agent/rackref-vhost-agent-linux-x86_64
+ldd assistant/rackref-assistant-linux-x86_64
 ```

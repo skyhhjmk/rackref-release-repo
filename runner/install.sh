@@ -253,6 +253,31 @@ umask 077
 chmod 600 "$CONFIG_FILE"
 umask 022
 
+assert_unit_safe() {
+  local unit="$1"
+  local expected_bin="$2"
+  if [ ! -f "$unit" ]; then
+    return 0
+  fi
+  local exec_line
+  exec_line="$(grep -m1 '^ExecStart=' "$unit" 2>/dev/null || true)"
+  if [ -n "$exec_line" ] && [[ "$exec_line" != *"$expected_bin"* ]]; then
+    echo "Refusing to overwrite existing systemd unit ${unit} belonging to another service (${exec_line}); pass a different --service-name" >&2
+    return 1
+  fi
+}
+
+pid_matches_runner() {
+  local pid="$1"
+  local cmdline=""
+  if [ -r "/proc/${pid}/cmdline" ]; then
+    cmdline="$(tr '\0' ' ' < "/proc/${pid}/cmdline" 2>/dev/null || true)"
+  else
+    cmdline="$(ps -p "$pid" -o args= 2>/dev/null || true)"
+  fi
+  [[ "$cmdline" == *"rackref-runner"* ]]
+}
+
 start_nohup() {
   local log_file="$STATE_DIR/${SERVICE_NAME}.log"
   local pid_file="$STATE_DIR/${SERVICE_NAME}.pid"
@@ -260,9 +285,13 @@ start_nohup() {
     local old_pid
     old_pid="$(cat "$pid_file" 2>/dev/null || true)"
     if [ -n "$old_pid" ] && kill -0 "$old_pid" 2>/dev/null; then
-      log "stopping existing runner process (pid $old_pid)..."
-      kill "$old_pid" 2>/dev/null || true
-      sleep 1
+      if pid_matches_runner "$old_pid"; then
+        log "stopping existing runner process (pid $old_pid)..."
+        kill "$old_pid" 2>/dev/null || true
+        sleep 1
+      else
+        log "ignoring stale PID file ${pid_file} (pid $old_pid does not belong to rackref-runner)"
+      fi
     fi
   fi
   set -a
@@ -284,6 +313,7 @@ start_nohup() {
 
 start_systemd_root() {
   local unit="/etc/systemd/system/${SERVICE_NAME}.service"
+  assert_unit_safe "$unit" "rackref-runner" || return 1
   cat > "$unit" <<EOF
 [Unit]
 Description=RackRef Runner (${RUNNER_NAME})
@@ -301,6 +331,7 @@ NoNewPrivileges=true
 [Install]
 WantedBy=multi-user.target
 EOF
+  chmod 0644 "$unit"
   systemctl daemon-reload
   systemctl enable "${SERVICE_NAME}.service" >/dev/null 2>&1 || true
   systemctl restart "${SERVICE_NAME}.service"
@@ -317,6 +348,7 @@ EOF
 start_systemd_user() {
   local unit_dir="$HOME/.config/systemd/user"
   local unit="${unit_dir}/${SERVICE_NAME}.service"
+  assert_unit_safe "$unit" "rackref-runner" || return 1
   mkdir -p "$unit_dir"
   cat > "$unit" <<EOF
 [Unit]
@@ -334,6 +366,7 @@ RestartSec=3
 [Install]
 WantedBy=default.target
 EOF
+  chmod 0644 "$unit"
   systemctl --user daemon-reload >/dev/null 2>&1 || return 1
   systemctl --user enable "${SERVICE_NAME}.service" >/dev/null 2>&1 || true
   systemctl --user restart "${SERVICE_NAME}.service" >/dev/null 2>&1 || return 1
