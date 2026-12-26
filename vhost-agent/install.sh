@@ -28,6 +28,10 @@ DRY_RUN="false"
 NO_SYSTEMD=0
 SKIP_PODMAN_INSTALL=0
 NO_AUTO_INIT=0
+PHP_STORE_DIR="${RACKREF_PHP_STORE_DIR:-}"
+RELEASE_BASE_URL="${RACKREF_AGENT_RELEASE_BASE_URL:-$DEFAULT_REPO_BASE}"
+NO_AUTO_UPDATE=0
+AUTO_UPDATE_INTERVAL="${RACKREF_AGENT_AUTO_UPDATE_INTERVAL:-3600}"
 
 usage() {
   cat <<'EOF'
@@ -54,6 +58,10 @@ Optional:
   --no-systemd           Start with nohup instead of systemd
   --skip-podman-install  Skip auto-installing Podman when no container runtime is found
   --no-auto-init         Disable automatic node initialization on startup
+  --php-store-dir DIR    Global read-only PHP store directory (default: /opt/php-store as root)
+  --release-base-url URL Override self-update release base URL
+  --no-auto-update       Disable periodic agent self-update checks
+  --auto-update-interval S Self-update check interval in seconds (default: 3600)
   -h, --help             Show this help
 EOF
 }
@@ -91,6 +99,13 @@ while [ "$#" -gt 0 ]; do
     --no-systemd) NO_SYSTEMD=1; shift ;;
     --skip-podman-install) SKIP_PODMAN_INSTALL=1; shift ;;
     --no-auto-init) NO_AUTO_INIT=1; shift ;;
+    --php-store-dir) PHP_STORE_DIR="${2:-}"; shift 2 ;;
+    --php-store-dir=*) PHP_STORE_DIR="${1#*=}"; shift ;;
+    --release-base-url) RELEASE_BASE_URL="${2:-}"; shift 2 ;;
+    --release-base-url=*) RELEASE_BASE_URL="${1#*=}"; shift ;;
+    --no-auto-update) NO_AUTO_UPDATE=1; shift ;;
+    --auto-update-interval) AUTO_UPDATE_INTERVAL="${2:-}"; shift 2 ;;
+    --auto-update-interval=*) AUTO_UPDATE_INTERVAL="${1#*=}"; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -135,6 +150,9 @@ if [ -z "$STATE_FILE" ]; then
 fi
 if [ -z "$ROOT_DIR" ]; then
   if [ "$IS_ROOT" = "1" ]; then ROOT_DIR="/var/www"; else ROOT_DIR="$HOME/.local/share/rackref-vhost/www"; fi
+fi
+if [ -z "$PHP_STORE_DIR" ]; then
+  if [ "$IS_ROOT" = "1" ]; then PHP_STORE_DIR="/opt/php-store"; else PHP_STORE_DIR="$HOME/.local/share/rackref-vhost/php-store"; fi
 fi
 
 BINARY_PATH="${INSTALL_DIR}/rackref-vhost-agent"
@@ -260,7 +278,7 @@ else
 fi
 
 echo "[3/5] Installing binary and directories ..."
-install -d -m 0755 "$INSTALL_DIR" "$ETC_DIR" "$(dirname "$STATE_FILE")" "${ROOT_DIR}/clients"
+install -d -m 0755 "$INSTALL_DIR" "$ETC_DIR" "$(dirname "$STATE_FILE")" "${ROOT_DIR}/clients" "$PHP_STORE_DIR"
 install -m 0755 "$BIN_SRC" "${BINARY_PATH}.new"
 mv -f "${BINARY_PATH}.new" "$BINARY_PATH"
 
@@ -320,6 +338,11 @@ if [ "$DRY_RUN" != "true" ]; then
   fi
 fi
 
+AUTO_UPDATE_ENV="true"
+if [ "$NO_AUTO_UPDATE" -eq 1 ] || [ "$DRY_RUN" = "true" ]; then
+  AUTO_UPDATE_ENV="false"
+fi
+
 umask 077
 {
   printf 'RACKREF_AGENT_BIND=%s\n' "$(env_quote "$BIND_ADDR")"
@@ -328,6 +351,12 @@ umask 077
   printf 'RACKREF_AGENT_ROOT=%s\n' "$(env_quote "$ROOT_DIR")"
   printf 'RACKREF_AGENT_ETC_ROOT=%s\n' "$(env_quote "$ETC_DIR")"
   printf 'RACKREF_AGENT_STATE_FILE=%s\n' "$(env_quote "$STATE_FILE")"
+  printf 'RACKREF_PHP_STORE_DIR=%s\n' "$(env_quote "$PHP_STORE_DIR")"
+  printf 'RACKREF_AGENT_SERVICE_NAME=%s\n' "$(env_quote "$SERVICE_NAME")"
+  printf 'RACKREF_AGENT_BINARY_PATH=%s\n' "$(env_quote "$BINARY_PATH")"
+  printf 'RACKREF_AGENT_RELEASE_BASE_URL=%s\n' "$(env_quote "$RELEASE_BASE_URL")"
+  printf 'RACKREF_AGENT_AUTO_UPDATE=%s\n' "$AUTO_UPDATE_ENV"
+  printf 'RACKREF_AGENT_AUTO_UPDATE_INTERVAL=%s\n' "$AUTO_UPDATE_INTERVAL"
   printf 'RACKREF_AGENT_SITES_PER_CELL=%s\n' "$SITES_PER_CELL"
   printf 'RACKREF_AGENT_DRY_RUN=%s\n' "$DRY_RUN"
   printf 'RACKREF_AGENT_AUTO_INIT=%s\n' "$AUTO_INIT_ENV"
