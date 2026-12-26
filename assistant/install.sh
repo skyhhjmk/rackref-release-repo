@@ -6,7 +6,7 @@
 set -euo pipefail
 
 DEFAULT_BINARY_URL="https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/assistant/rackref-assistant-linux-x86_64"
-DEFAULT_SHA256="7eecd8c3e0fe1f9c0fa8a3c5063565c06b6a758ab4ad5f02dc010e57a7fa3dd5"
+DEFAULT_SHA256="b4577efab1599fa5523576caf1750e107b56da4d98e62a96e47270eab7c21df9"
 case "$DEFAULT_BINARY_URL" in
   __DEFAULT_*) DEFAULT_BINARY_URL="https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/assistant/rackref-assistant-linux-x86_64" ;;
 esac
@@ -24,6 +24,9 @@ INSTALL_DIR="${RACKREF_ASSISTANT_INSTALL_DIR:-}"
 CONFIG_DIR="${RACKREF_ASSISTANT_CONFIG_DIR:-}"
 STATE_DIR="${RACKREF_ASSISTANT_STATE_DIR:-}"
 SERVICE_NAME="rackref-assistant"
+RELEASE_BASE_URL="${RACKREF_ASSISTANT_RELEASE_BASE_URL:-https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/assistant}"
+NO_AUTO_UPDATE=0
+AUTO_UPDATE_INTERVAL="${RACKREF_ASSISTANT_AUTO_UPDATE_INTERVAL:-3600}"
 NO_SYSTEMD=0
 PREFER_LOCAL=0
 UNINSTALL=0
@@ -51,6 +54,11 @@ while [ "$#" -gt 0 ]; do
     --state-dir=*) STATE_DIR="${1#*=}"; shift ;;
     --service-name) SERVICE_NAME="${2:-}"; shift 2 ;;
     --service-name=*) SERVICE_NAME="${1#*=}"; shift ;;
+    --release-base-url) RELEASE_BASE_URL="${2:-}"; shift 2 ;;
+    --release-base-url=*) RELEASE_BASE_URL="${1#*=}"; shift ;;
+    --no-auto-update) NO_AUTO_UPDATE=1; shift ;;
+    --auto-update-interval) AUTO_UPDATE_INTERVAL="${2:-}"; shift 2 ;;
+    --auto-update-interval=*) AUTO_UPDATE_INTERVAL="${1#*=}"; shift ;;
     --no-systemd) NO_SYSTEMD=1; shift ;;
     --uninstall) UNINSTALL=1; shift ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
@@ -251,6 +259,11 @@ env_quote() {
   printf '"%s"' "$value"
 }
 
+AUTO_UPDATE_ENV="true"
+if [ "$NO_AUTO_UPDATE" = "1" ]; then
+  AUTO_UPDATE_ENV="false"
+fi
+
 CONFIG_FILE="$CONFIG_DIR/assistant.env"
 umask 077
 {
@@ -260,6 +273,10 @@ umask 077
   printf 'RACKREF_ASSISTANT_HOST_ID=%s\n' "$(env_quote "$HOST_ID")"
   printf 'RACKREF_ASSISTANT_STATE_DIR=%s\n' "$(env_quote "$STATE_DIR")"
   printf 'RACKREF_ASSISTANT_SERVICE_NAME=%s\n' "$(env_quote "$SERVICE_NAME")"
+  printf 'RACKREF_ASSISTANT_BINARY_PATH=%s\n' "$(env_quote "$INSTALL_DIR/rackref-assistant")"
+  printf 'RACKREF_ASSISTANT_RELEASE_BASE_URL=%s\n' "$(env_quote "$RELEASE_BASE_URL")"
+  printf 'RACKREF_ASSISTANT_AUTO_UPDATE=%s\n' "$AUTO_UPDATE_ENV"
+  printf 'RACKREF_ASSISTANT_AUTO_UPDATE_INTERVAL=%s\n' "$AUTO_UPDATE_INTERVAL"
   printf 'RACKREF_ASSISTANT_LOG=%s\n' "info"
 } > "$CONFIG_FILE"
 chmod 600 "$CONFIG_FILE"

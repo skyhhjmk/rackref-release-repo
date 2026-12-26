@@ -6,7 +6,7 @@
 set -euo pipefail
 
 DEFAULT_BINARY_URL="https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/runner/rackref-runner-linux-x86_64"
-DEFAULT_SHA256="82d498feb714fa6decad6aa02a4d1cc1d1f4474c65ab085642c2d0a10ad9eef0"
+DEFAULT_SHA256="97e302791b0a0cf0dfe61f9d30fa1038d10aab24ee95cc9e2c5ce2b55e77b65d"
 case "$DEFAULT_BINARY_URL" in
   __DEFAULT_*) DEFAULT_BINARY_URL="https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/runner/rackref-runner-linux-x86_64" ;;
 esac
@@ -27,6 +27,9 @@ INSTALL_DIR="${RACKREF_RUNNER_INSTALL_DIR:-}"
 CONFIG_DIR="${RACKREF_RUNNER_CONFIG_DIR:-}"
 STATE_DIR="${RACKREF_RUNNER_STATE_DIR:-}"
 SERVICE_NAME=""
+RELEASE_BASE_URL="${RACKREF_RUNNER_RELEASE_BASE_URL:-https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/runner}"
+NO_AUTO_UPDATE=0
+AUTO_UPDATE_INTERVAL="${RACKREF_RUNNER_AUTO_UPDATE_INTERVAL:-3600}"
 NO_SYSTEMD=0
 PREFER_LOCAL=0
 
@@ -51,6 +54,9 @@ Optional:
   --config-dir DIR      Environment file directory
   --state-dir DIR       Logs and pid files directory
   --service-name NAME   systemd service name (default: rackref-runner-<id>)
+  --release-base-url URL Override self-update release base URL
+  --no-auto-update      Disable periodic runner self-update checks
+  --auto-update-interval S Self-update check interval in seconds (default: 3600)
   --no-systemd          Always start with nohup instead of systemd
   -h, --help            Show this help
 EOF
@@ -85,6 +91,11 @@ while [ "$#" -gt 0 ]; do
     --state-dir=*) STATE_DIR="${1#*=}"; shift ;;
     --service-name) SERVICE_NAME="${2:-}"; shift 2 ;;
     --service-name=*) SERVICE_NAME="${1#*=}"; shift ;;
+    --release-base-url) RELEASE_BASE_URL="${2:-}"; shift 2 ;;
+    --release-base-url=*) RELEASE_BASE_URL="${1#*=}"; shift ;;
+    --no-auto-update) NO_AUTO_UPDATE=1; shift ;;
+    --auto-update-interval) AUTO_UPDATE_INTERVAL="${2:-}"; shift 2 ;;
+    --auto-update-interval=*) AUTO_UPDATE_INTERVAL="${1#*=}"; shift ;;
     --no-systemd) NO_SYSTEMD=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
@@ -241,6 +252,11 @@ log "installing ${VERSION_LINE}"
 install -m 0755 "$BIN_SRC" "$INSTALL_DIR/rackref-runner.new"
 mv -f "$INSTALL_DIR/rackref-runner.new" "$INSTALL_DIR/rackref-runner"
 
+AUTO_UPDATE_ENV="true"
+if [ "$NO_AUTO_UPDATE" = "1" ]; then
+  AUTO_UPDATE_ENV="false"
+fi
+
 CONFIG_FILE="$CONFIG_DIR/${SERVICE_NAME}.env"
 umask 077
 {
@@ -248,6 +264,11 @@ umask 077
   printf 'RACKREF_BACKEND_URL=%s\n' "$(env_quote "$BACKEND_URL")"
   printf 'RACKREF_RUNNER_TOKEN=%s\n' "$(env_quote "$TOKEN")"
   printf 'RACKREF_RUNNER_MAX_SESSIONS=%s\n' "$MAX_SESSIONS"
+  printf 'RACKREF_RUNNER_SERVICE_NAME=%s\n' "$(env_quote "$SERVICE_NAME")"
+  printf 'RACKREF_RUNNER_BINARY_PATH=%s\n' "$(env_quote "$INSTALL_DIR/rackref-runner")"
+  printf 'RACKREF_RUNNER_RELEASE_BASE_URL=%s\n' "$(env_quote "$RELEASE_BASE_URL")"
+  printf 'RACKREF_RUNNER_AUTO_UPDATE=%s\n' "$AUTO_UPDATE_ENV"
+  printf 'RACKREF_RUNNER_AUTO_UPDATE_INTERVAL=%s\n' "$AUTO_UPDATE_INTERVAL"
   printf 'RACKREF_RUNNER_LOG=%s\n' "info"
 } > "$CONFIG_FILE"
 chmod 600 "$CONFIG_FILE"
