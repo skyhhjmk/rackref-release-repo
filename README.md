@@ -38,7 +38,7 @@ curl -fsSL https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/
 
 ## Vhost Agent（虚拟主机管理代理）
 
-当前版本：`0.6.0`（Linux x86_64，静态链接，musl static-pie，无动态库依赖）
+当前版本：`0.7.0`（Linux x86_64，静态链接，musl static-pie，无动态库依赖）
 
 | 文件 | 说明 |
 | --- | --- |
