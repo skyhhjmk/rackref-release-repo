@@ -93,6 +93,16 @@ static void call_end(zend_execute_data *execute_data, zval *return_value) {
     function_time += elapsed;
 }
 
+#if PHP_VERSION_ID < 80200
+/* PHP 8.1 only invokes fcall observers for user code. Preserve other hooks. */
+static void (*previous_internal)(zend_execute_data *, zval *);
+static void profile_internal(zend_execute_data *frame, zval *result) {
+    call_begin(frame);
+    (previous_internal ? previous_internal : execute_internal)(frame, result);
+    call_end(frame, result);
+}
+#endif
+
 static zend_observer_fcall_handlers observe_call(zend_execute_data *execute_data) {
     (void)execute_data;
     return (zend_observer_fcall_handlers){ call_begin, call_end };
@@ -181,6 +191,12 @@ PHP_MINIT_FUNCTION(seeray) {
     agent_socket = INI_STR("seeray.agent_socket");
     service_name = INI_STR("seeray.service_name");
     zend_observer_fcall_register(observe_call);
+#if PHP_VERSION_ID < 80200
+    if (profile_socket && *profile_socket) {
+        previous_internal = zend_execute_internal;
+        zend_execute_internal = profile_internal;
+    }
+#endif
     if ((!profile_socket || !*profile_socket) && control_name && seeray_open_readonly(control_name, &control_mapping) < 0) {
         control_mapping.fd = -1;
         control_mapping.control = NULL;
@@ -189,6 +205,9 @@ PHP_MINIT_FUNCTION(seeray) {
 }
 
 PHP_MSHUTDOWN_FUNCTION(seeray) {
+#if PHP_VERSION_ID < 80200
+    if (zend_execute_internal == profile_internal) zend_execute_internal = previous_internal;
+#endif
     seeray_close(&control_mapping);
     UNREGISTER_INI_ENTRIES();
     return SUCCESS;

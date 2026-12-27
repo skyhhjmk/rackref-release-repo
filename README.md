@@ -38,7 +38,7 @@ curl -fsSL https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/
 
 ## Vhost Agent（虚拟主机管理代理）
 
-当前版本：`0.4.0`（Linux x86_64，静态链接，musl static-pie，无动态库依赖）
+当前版本：`0.5.0`（Linux x86_64，静态链接，musl static-pie，无动态库依赖）
 
 | 文件 | 说明 |
 | --- | --- |
@@ -46,6 +46,7 @@ curl -fsSL https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/
 | `vhost-agent/rackref-vhost-agent-linux-x86_64.sha256` | SHA-256 校验值 |
 | `vhost-agent/install.sh` | 一键安装脚本（下载二进制、校验、写入配置并注册为系统服务） |
 | `vhost-agent/VERSION` | 当前发布版本 |
+| [Seeray](vhost-agent/seeray-php/) | PHP 性能探针与节点安装脚本 |
 
 ### 一键安装
 
