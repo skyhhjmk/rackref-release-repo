@@ -4,7 +4,7 @@ RackRef 运行时发行产物仓库。
 
 ## Runner（SSH / RDP 连接代理）
 
-当前版本：`0.3.0`（Linux x86_64，静态链接，musl static-pie，无动态库依赖）
+当前版本：`0.3.1`（Linux x86_64，静态链接，musl static-pie，无动态库依赖）
 
 | 文件 | 说明 |
 | --- | --- |
@@ -33,12 +33,12 @@ curl -fsSL https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/
   --backend https://<你的面板地址> \
   --token rkr_xxxxxxxxxxxxxxxx \
   --binary-url https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/runner/rackref-runner-linux-x86_64 \
-  --sha256 97e302791b0a0cf0dfe61f9d30fa1038d10aab24ee95cc9e2c5ce2b55e77b65d
+  --sha256 2796e51ebc66f7021833433b95d533247560faeb2fd29f1338166e0b0c1d162c
 ```
 
 ## Vhost Agent（虚拟主机管理代理）
 
-当前版本：`0.8.0`（Linux x86_64，静态链接，musl static-pie，无动态库依赖）
+当前版本：`0.8.2`（Linux x86_64，静态链接，musl static-pie，无动态库依赖）
 
 | 文件 | 说明 |
 | --- | --- |
@@ -59,7 +59,7 @@ curl -fsSL https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/
 
 ## Guest Assistant（Linux 客户机助手）
 
-当前版本：`0.2.0`（Linux x86_64，静态链接，musl static-pie，无动态库依赖）
+当前版本：`0.2.2`（Linux x86_64，静态链接，musl static-pie，无动态库依赖）
 
 | 文件 | 说明 |
 | --- | --- |
@@ -85,7 +85,7 @@ curl -fsSL https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/
   --token rka_xxxxxxxxxxxxxxxx \
   --host-id 1 \
   --binary-url https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/assistant/rackref-assistant-linux-x86_64 \
-  --sha256 b4577efab1599fa5523576caf1750e107b56da4d98e62a96e47270eab7c21df9
+  --sha256 1de4299d8e697082c4ebdef76200766e93a35d7954098af8bced294b60d335e9
 ```
 
 ## 校验静态链接与完整性
