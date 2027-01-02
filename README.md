@@ -38,7 +38,7 @@ curl -fsSL https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/
 
 ## Vhost Agent（虚拟主机管理代理）
 
-当前版本：`0.9.0`（Linux x86_64，静态链接，musl static-pie，无动态库依赖）
+当前版本：`0.12.1`（Linux x86_64，静态链接，musl static-pie，无动态库依赖）
 
 | 文件 | 说明 |
 | --- | --- |
@@ -87,6 +87,28 @@ curl -fsSL https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/
   --binary-url https://raw.githubusercontent.com/skyhhjmk/rackref-release-repo/main/assistant/rackref-assistant-linux-x86_64 \
   --sha256 1de4299d8e697082c4ebdef76200766e93a35d7954098af8bced294b60d335e9
 ```
+
+## Container Agent（k3s 容器管理代理）
+
+当前版本：`0.1.0`（Linux x86_64，静态链接，musl static-pie，无动态库依赖）
+
+| 文件 | 说明 |
+| --- | --- |
+| `container-agent/rackref-container-agent-linux-x86_64` | Container Agent 静态可执行文件 |
+| `container-agent/rackref-container-agent-linux-x86_64.sha256` | SHA-256 校验值 |
+| `container-agent/install.sh` | 一键安装脚本（下载二进制、校验、写入配置并注册为系统服务） |
+| `container-agent/VERSION` | 当前发布版本 |
+
+## WAF Agent（Pingora WAF 节点代理）
+
+当前版本：`0.1.1`（Linux x86_64，静态链接，musl static-pie，无动态库依赖）
+
+| 文件 | 说明 |
+| --- | --- |
+| `waf-agent/rackref-waf-agent-linux-x86_64` | WAF Agent 静态可执行文件 |
+| `waf-agent/rackref-waf-agent-linux-x86_64.sha256` | SHA-256 校验值 |
+| `waf-agent/install.sh` | 一键安装脚本（下载二进制、校验、写入配置并注册为系统服务） |
+| `waf-agent/VERSION` | 当前发布版本 |
 
 ## 校验静态链接与完整性
 

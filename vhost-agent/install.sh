@@ -32,6 +32,9 @@ PHP_STORE_DIR="${RACKREF_PHP_STORE_DIR:-}"
 RELEASE_BASE_URL="${RACKREF_AGENT_RELEASE_BASE_URL:-$DEFAULT_REPO_BASE}"
 NO_AUTO_UPDATE=0
 AUTO_UPDATE_INTERVAL="${RACKREF_AGENT_AUTO_UPDATE_INTERVAL:-3600}"
+NO_WAF=0
+WAF_HTTP_BIND="${RACKREF_VHOST_WAF_HTTP_BIND:-0.0.0.0:80}"
+WAF_HTTPS_BIND="${RACKREF_VHOST_WAF_HTTPS_BIND:-0.0.0.0:443}"
 
 usage() {
   cat <<'EOF'
@@ -62,6 +65,9 @@ Optional:
   --release-base-url URL Override self-update release base URL
   --no-auto-update       Disable periodic agent self-update checks
   --auto-update-interval S Self-update check interval in seconds (default: 3600)
+  --no-waf               Disable built-in Pingora WAF proxy layer
+  --waf-http-bind ADDR   WAF HTTP listen address (default: 0.0.0.0:80)
+  --waf-https-bind ADDR  WAF HTTPS listen address (default: 0.0.0.0:443)
   -h, --help             Show this help
 EOF
 }
@@ -106,6 +112,11 @@ while [ "$#" -gt 0 ]; do
     --no-auto-update) NO_AUTO_UPDATE=1; shift ;;
     --auto-update-interval) AUTO_UPDATE_INTERVAL="${2:-}"; shift 2 ;;
     --auto-update-interval=*) AUTO_UPDATE_INTERVAL="${1#*=}"; shift ;;
+    --no-waf) NO_WAF=1; shift ;;
+    --waf-http-bind) WAF_HTTP_BIND="${2:-}"; shift 2 ;;
+    --waf-http-bind=*) WAF_HTTP_BIND="${1#*=}"; shift ;;
+    --waf-https-bind) WAF_HTTPS_BIND="${2:-}"; shift 2 ;;
+    --waf-https-bind=*) WAF_HTTPS_BIND="${1#*=}"; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -361,6 +372,13 @@ umask 077
   printf 'RACKREF_AGENT_DRY_RUN=%s\n' "$DRY_RUN"
   printf 'RACKREF_AGENT_AUTO_INIT=%s\n' "$AUTO_INIT_ENV"
   printf 'RACKREF_AGENT_AUTO_INSTALL_PODMAN=%s\n' "$AUTO_INSTALL_PODMAN_ENV"
+  if [ "$NO_WAF" -eq 1 ] || [ "$DRY_RUN" = "true" ]; then
+    printf 'RACKREF_VHOST_WAF_ENABLED=false\n'
+  else
+    printf 'RACKREF_VHOST_WAF_ENABLED=true\n'
+    printf 'RACKREF_VHOST_WAF_HTTP_BIND=%s\n' "$(env_quote "$WAF_HTTP_BIND")"
+    printf 'RACKREF_VHOST_WAF_HTTPS_BIND=%s\n' "$(env_quote "$WAF_HTTPS_BIND")"
+  fi
   if [ -n "$PODMAN_IMAGE" ]; then
     printf 'RACKREF_AGENT_PODMAN_IMAGE=%s\n' "$(env_quote "$PODMAN_IMAGE")"
   fi
